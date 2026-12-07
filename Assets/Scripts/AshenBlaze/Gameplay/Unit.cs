@@ -87,13 +87,15 @@ public class Unit : MonoBehaviour
         if (r != null)
         {
             body = r;
-            var sh = Shader.Find("AshenBlaze/FlatBlock");
-            if (sh == null) sh = Shader.Find("Standard");
-            bodyMat = new Material(sh);
-            bodyMat.color = baseColor;
-            if (bodyMat.HasProperty("_Glossiness")) bodyMat.SetFloat("_Glossiness", 0f);
-            if (bodyMat.HasProperty("_Metallic")) bodyMat.SetFloat("_Metallic", 0f);
-            r.sharedMaterial = bodyMat;
+            var sh = BlzShader.Find("FlatBlock");
+            if (sh != null)
+            {
+                bodyMat = new Material(sh);
+                bodyMat.color = baseColor;
+                if (bodyMat.HasProperty("_Glossiness")) bodyMat.SetFloat("_Glossiness", 0f);
+                if (bodyMat.HasProperty("_Metallic")) bodyMat.SetFloat("_Metallic", 0f);
+                r.sharedMaterial = bodyMat;
+            }
         }
 
         // 脚下的选中环

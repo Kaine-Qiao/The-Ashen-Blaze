@@ -51,7 +51,7 @@ public class BuildingRuntime : MonoBehaviour
         if (def.isBarracks)
         {
             int dir = team == Defs.PlayerTeam ? 1 : -1;
-            int rx = dir > 0 ? data.min.x + def.w + 2 : data.min.x - 2;
+            int rx = dir > 0 ? data.min.x + def.w + 1 : data.min.x - 1;
             rally = new Vector2Int(rx, data.min.y + def.h / 2);
         }
     }
@@ -112,9 +112,48 @@ public class BuildingRuntime : MonoBehaviour
         SpawnUnit(k);
     }
 
+    /// <summary>
+    /// 出兵格：紧贴兵营正面（朝敌方那一侧）的门外一格，被占了就往外/往上下错一格。
+    /// 绝不会跑到球场中线对面去。
+    /// </summary>
+    Vector2Int SpawnCell()
+    {
+        var g = GridMap.I;
+        if (g == null || data == null) return rally;
+
+        int dir = team == Defs.PlayerTeam ? 1 : -1;
+        int frontX = dir > 0 ? data.min.x + def.w : data.min.x - 1;   // 兵营正面外沿
+        int midY = data.min.y + def.h / 2;
+
+        for (int step = 0; step < 5; step++)
+        {
+            int x = frontX + dir * step;
+            if (!g.InBounds(x, midY)) break;
+            if (g.width / 2 > 0)
+            {
+                if (dir > 0 && x >= g.width / 2) break;   // 玩家：不越过中线
+                if (dir < 0 && x < g.width / 2) break;    // 敌方：同样
+            }
+
+            for (int dy = 0; dy <= 2; dy++)
+            {
+                if (dy == 0)
+                {
+                    if (g.IsWalkable(x, midY)) return new Vector2Int(x, midY);
+                    continue;
+                }
+                if (g.IsWalkable(x, midY - dy)) return new Vector2Int(x, midY - dy);
+                if (g.IsWalkable(x, midY + dy)) return new Vector2Int(x, midY + dy);
+            }
+        }
+
+        // 门口挤满了，就退回“离兵营最近的可走格”
+        return Pathfinder.NearestWalkable(new Vector2Int(frontX, midY), 6);
+    }
+
     void SpawnUnit(UnitKind k)
     {
-        var cell = Pathfinder.NearestWalkable(rally);
+        var cell = SpawnCell();
         Unit.Spawn(team, k, cell, data != null ? data.level : 1);   // 兵营等级越高，出兵越强
         GameAudio.Spawn();
     }
@@ -210,9 +249,7 @@ public static class BuildingFactory
         if (sharedMaterial == null)
         {
             // 像素块面：平涂 + 硬边分档明暗，没有高光和渐变
-            var sh = Shader.Find("AshenBlaze/FlatBlock");
-            if (sh == null) sh = Shader.Find("Standard");
-            if (sh == null) sh = Shader.Find("Unlit/Color");
+            var sh = BlzShader.Find("FlatBlock");
             sharedMaterial = new Material(sh);
             sharedMaterial.color = Color.white;
             if (sharedMaterial.HasProperty("_Glossiness")) sharedMaterial.SetFloat("_Glossiness", 0f);

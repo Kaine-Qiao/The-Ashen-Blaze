@@ -40,7 +40,7 @@ public class PixelArt : MonoBehaviour
         }
         if (QualitySettings.antiAliasing != 0) QualitySettings.antiAliasing = 0;
 
-        var sh = Shader.Find("AshenBlaze/Pixelate");
+        var sh = BlzShader.Find("Pixelate");
         if (sh != null) mat = new Material(sh) { name = "PixelateFx" };
     }
 
